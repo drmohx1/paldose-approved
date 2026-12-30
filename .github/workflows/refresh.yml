@@ -22,14 +22,16 @@ jobs:
         run: node build.mjs
       - name: Copy approved images into this repo
         run: node sync-images.mjs
+      - name: Drop the old images/ folder (root paths replace it)
+        run: git rm -r --ignore-unmatch images || true
       - name: Commit if changed
         run: |
           git config user.name "paldose-approved-bot"
           git config user.email "drmohx1@users.noreply.github.com"
-          if git status --porcelain -- data.json images thumbs | grep -q .; then
-            git add data.json images thumbs
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
             git commit -m "refresh approved list $(date -u +%Y-%m-%dT%H:%MZ)"
             git push
-          else
-            echo "no change"
           fi
