@@ -1,10 +1,15 @@
 name: refresh-approved
+# Firestore's free daily read quota runs out most evenings and resets at
+# midnight Pacific = 10:00 Africa/Cairo, so the refresh runs just after that.
 on:
   schedule:
-    - cron: '0 4 * * *'   # 06:00 Africa/Cairo
+    - cron: '15 8 * * *'   # 10:15 Africa/Cairo
   workflow_dispatch: {}
 permissions:
   contents: write
+concurrency:
+  group: refresh-approved
+  cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -12,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Rebuild data.json from Firestore
         run: node build.mjs
       - name: Commit if changed
