@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Copies the approved images into this repo so paldose-approved is the single
 // source of image links for PALDOSE:
-//   images/PD-xxxxxx.jpg  <- the approved bytes, frozen at the first copy
+//   PD-xxxxxx.jpg         <- the approved bytes at the repo root (the same
+//                            direct pattern paldose-packs uses), frozen at the
+//                            first copy
 //   thumbs/PD-xxxxxx.jpg  <- the 300x300 thumbnail from paldose-thumbs
 // Then points data.json at the copies: image_url and thumb_url.
 // Idempotent: a file already in the repo is never downloaded again, so an
@@ -13,7 +15,7 @@ const BASE = 'https://drmohx1.github.io/paldose-approved';
 const THUMB_SRC = 'https://drmohx1.github.io/paldose-thumbs';
 const DATA = new URL('./data.json', import.meta.url);
 const root = new URL('.', import.meta.url).pathname;
-const IMG_DIR = root + 'images/';
+const IMG_DIR = root;
 const THUMB_DIR = root + 'thumbs/';
 
 await mkdir(IMG_DIR, { recursive: true });
@@ -54,8 +56,9 @@ for (const it of d.items) {
     if (await grab(`${THUMB_SRC}/${it.c}.jpg`, thumbPath)) thumbOk++;
   } else thumbOk++;
 
-  it.src = src;
-  it.image_url = `${BASE}/images/${imgName}`;
+  it.src = src;                       // where the bytes came from, for reference
+  it.img = `${BASE}/${imgName}`;       // the link PALDOSE uses
+  it.image_url = it.img;
   it.thumb_url = existsSync(thumbPath) ? `${BASE}/thumbs/${it.c}.jpg` : it.image_url;
 }
 
