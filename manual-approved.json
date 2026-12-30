@@ -1,0 +1,9 @@
+{
+  "note": "أكواد اعتمدها محمد بالشات (مش من تطبيق الريفو). سكربت build.mjs بيضيفها دايماً فوق أحكام Firestore.",
+  "codes": [
+    { "code": "PD-002173", "by": "محمد", "added_at": "2026-12-30T00:46:00Z", "note": "approved in chat 2026-12-30 after the new Kern Pharma photo was published" },
+    { "code": "PD-000671", "by": "محمد", "added_at": "2026-12-30T00:46:00Z", "note": "approved in chat 2026-12-30 after the new B.Braun NaCl photo was published" },
+    { "code": "PD-002768", "by": "محمد", "added_at": "2026-12-30T00:46:00Z", "note": "approved in chat 2026-12-30 after the new Panpharma oxytocin photo was published" },
+    { "code": "PD-000191", "by": "محمد", "added_at": "2026-12-30T00:46:00Z", "note": "approved in chat 2026-12-30 after the cleaner Ulceron photo was published" }
+  ]
+}

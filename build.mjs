@@ -4,13 +4,14 @@
 //   - Firestore verdicts (project paldose-sort)  -> which codes are approved
 //   - paldose-packs/paldose.json                 -> trade name, company, image url
 //   - paldose-review/drugs-mini.json             -> active ingredient, form, pack size, price
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const FS_KEY = process.env.FS_KEY || 'AIzaSyBZxmiBDquf6XvHRzgGdeEtucSdoi-RCLg';
 const FS_BASE = `https://firestore.googleapis.com/v1/projects/paldose-sort/databases/(default)/documents/verdicts`;
 const PACK = 'https://drmohx1.github.io/paldose-packs/paldose.json';
 const DRUGS = 'https://drmohx1.github.io/paldose-review/drugs-mini.json';
 const OUT = new URL('./data.json', import.meta.url);
+const MANUAL = new URL('./manual-approved.json', import.meta.url);
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -86,6 +87,27 @@ for (const d of docs) {
     at: d.fields?.at?.timestampValue || '',
   });
 }
+// Codes Mohammed approved in chat, outside the review app. They stay on the list
+// even when Firestore has no verdict for them.
+let manual = [];
+try { manual = (JSON.parse(await readFile(MANUAL, 'utf8')).codes) || []; } catch {}
+const have = new Set(approved.map(r => r.c));
+let addedManual = 0;
+for (const m of manual) {
+  if (!m || !m.code || have.has(m.code)) continue;
+  const p = byCode.get(m.code);
+  if (!p || !p.url) { console.log(`::warning::manual code ${m.code} has no image, skipped`); continue; }
+  const d = drugMeta[m.code] || {};
+  approved.push({
+    c: m.code, n: p.name || '', co: p.company || '', sci: d.sci || '',
+    st: strengthOf(d.sci || ''), form: d.form || '', size: d.size || '',
+    price: typeof d.price === 'number' ? d.price : null, img: p.url,
+    fl: Array.isArray(p.flags) ? p.flags : [],
+    mk: p.market && p.market !== 'غير محدد' ? p.market : '',
+    by: m.by || 'محمد', at: m.added_at || '', manual: true,
+  });
+  have.add(m.code); addedManual++;
+}
 approved.sort((a, b) => a.c.localeCompare(b.c));
 
 const payload = {
@@ -95,4 +117,4 @@ const payload = {
   items: approved,
 };
 await writeFile(OUT, JSON.stringify(payload) + '\n');
-console.log(`data.json: ${approved.length} approved codes`);
+console.log(`data.json: ${approved.length} approved codes (${addedManual} from manual-approved.json)`);
