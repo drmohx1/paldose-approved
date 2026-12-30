@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+// Copies the approved images into this repo so paldose-approved is the single
+// source of image links for PALDOSE:
+//   images/PD-xxxxxx.jpg  <- the approved bytes, frozen at the first copy
+//   thumbs/PD-xxxxxx.jpg  <- the 300x300 thumbnail from paldose-thumbs
+// Then points data.json at the copies: image_url and thumb_url.
+// Idempotent: a file already in the repo is never downloaded again, so an
+// approved image stays byte-identical even if the source repo replaces it.
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+
+const BASE = 'https://drmohx1.github.io/paldose-approved';
+const THUMB_SRC = 'https://drmohx1.github.io/paldose-thumbs';
+const DATA = new URL('./data.json', import.meta.url);
+const root = new URL('.', import.meta.url).pathname;
+const IMG_DIR = root + 'images/';
+const THUMB_DIR = root + 'thumbs/';
+
+await mkdir(IMG_DIR, { recursive: true });
+await mkdir(THUMB_DIR, { recursive: true });
+
+const d = JSON.parse(await readFile(DATA, 'utf8'));
+const failed = [];
+let copied = 0, thumbOk = 0, kept = 0;
+
+function extOf(url) {
+  const m = String(url || '').match(/\.(jpe?g|png|webp)(?:\?|$)/i);
+  const e = m ? m[1].toLowerCase() : 'jpg';
+  return e === 'jpeg' ? 'jpg' : e;
+}
+
+async function grab(url, dest) {
+  const r = await fetch(url);
+  if (!r.ok) return false;
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length < 1000) return false;
+  await writeFile(dest, buf);
+  return true;
+}
+
+for (const it of d.items) {
+  const src = it.src || it.img;
+  if (!src) { failed.push(it.c + ' (no source url)'); continue; }
+  const ext = extOf(src);
+  const imgName = `${it.c}.${ext}`;
+  const imgPath = IMG_DIR + imgName;
+
+  if (existsSync(imgPath)) kept++;
+  else if (await grab(src, imgPath)) copied++;
+  else { failed.push(it.c + ' (image)'); continue; }
+
+  const thumbPath = THUMB_DIR + `${it.c}.jpg`;
+  if (!existsSync(thumbPath)) {
+    if (await grab(`${THUMB_SRC}/${it.c}.jpg`, thumbPath)) thumbOk++;
+  } else thumbOk++;
+
+  it.src = src;
+  it.image_url = `${BASE}/images/${imgName}`;
+  it.thumb_url = existsSync(thumbPath) ? `${BASE}/thumbs/${it.c}.jpg` : it.image_url;
+}
+
+await writeFile(DATA, JSON.stringify(d) + '\n');
+console.log(`images: ${d.items.length} approved, ${copied} copied now, ${kept} already present, ${thumbOk} with a thumbnail, ${failed.length} failed`);
+if (failed.length) console.log('::warning::failed: ' + failed.join(', '));

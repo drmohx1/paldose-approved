@@ -106,6 +106,10 @@ body{
   padding:11px 22px;border-radius:14px;border:1px solid var(--line);
   background:var(--surface2);color:var(--tx);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;
 }
+.lnk{display:block;margin-top:4px;font-family:ui-monospace,Menlo,monospace;font-size:9.5px;font-weight:600;
+  color:#7dd3fc;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right;opacity:.85}
+.lnk:hover{opacity:1;text-decoration:underline}
+.card .pic a{position:absolute;inset:0;display:block}
 .foot{margin:22px 2px 0;font-size:10.5px;color:var(--tx3);font-weight:700;line-height:1.7}
 </style>
 </head>
@@ -140,8 +144,8 @@ body{
   <div class="more" id="more" hidden><button id="moreBtn">عرض المزيد</button></div>
 
   <p class="foot">
-    كل كرت هون صورته الحقيقية المعتمدة من الفرز، مأخوذة من مستودع صور بالدوز ومن بيانات بالدوز.
-    الصفحة عرض فقط — ما بتعدّل ولا بتضيف صور. آخر تحديث للبيانات مكتوب فوق.
+    كل كرت هون صورته الحقيقية المعتمدة، منسوخة داخل هذا الريبو نفسه — رابط الصورة ورابط الثمبنيل تحت كل كرت
+    وشغالين مباشرة في بالدوز. الصفحة عرض فقط — ما بتعدّل ولا بتضيف صور.
   </p>
 </div>
 
@@ -161,13 +165,16 @@ function card(it) {
   if (it.st) chips.push(`<span class="chip">${esc(it.st)}</span>`);
   if (typeof it.price === 'number') chips.push(`<span class="chip price">${num(it.price)} ₪</span>`);
   if (it.co) chips.push(`<span class="chip co" title="${esc(it.co)}">${esc(it.co)}</span>`);
+  const full = it.image_url || it.img || '';
+  const thumb = it.thumb_url || full;
   return `<article class="card" data-code="${esc(it.c)}">
-    <div class="pic"><img src="${esc(it.img)}" alt="${esc(it.n)}" loading="lazy" decoding="async">
+    <div class="pic"><a href="${esc(full)}" target="_blank" rel="noopener"><img src="${esc(thumb)}" alt="${esc(it.n)}" loading="lazy" decoding="async"></a>
       <div class="ph">ما في صورة</div></div>
     <div class="body">
       <h2 class="nm">${esc(it.n)}</h2>
       <p class="sci">${esc(it.sci || it.form || '')}</p>
       <div class="chips">${chips.join('')}</div>
+      <a class="lnk" href="${esc(full)}" target="_blank" rel="noopener" title="${esc(full)}">${esc(full)}</a>
     </div>
   </article>`;
 }
