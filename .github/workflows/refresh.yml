@@ -20,14 +20,16 @@ jobs:
           node-version: '22'
       - name: Rebuild data.json from Firestore
         run: node build.mjs
+      - name: Copy approved images into this repo
+        run: node sync-images.mjs
       - name: Commit if changed
         run: |
           git config user.name "paldose-approved-bot"
           git config user.email "drmohx1@users.noreply.github.com"
-          if git diff --quiet -- data.json; then
-            echo "no change"
-          else
-            git add data.json
+          if git status --porcelain -- data.json images thumbs | grep -q .; then
+            git add data.json images thumbs
             git commit -m "refresh approved list $(date -u +%Y-%m-%dT%H:%MZ)"
             git push
+          else
+            echo "no change"
           fi
