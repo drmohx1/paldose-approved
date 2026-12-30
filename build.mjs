@@ -12,14 +12,33 @@ const PACK = 'https://drmohx1.github.io/paldose-packs/paldose.json';
 const DRUGS = 'https://drmohx1.github.io/paldose-review/drugs-mini.json';
 const OUT = new URL('./data.json', import.meta.url);
 
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// The Firestore project is on the free tier: the daily read quota runs out some
+// evenings and comes back at midnight Pacific. Retry a few times, then leave the
+// existing data.json untouched instead of failing the run.
 async function pullVerdicts() {
   const out = [];
   let token = '';
   for (let i = 0; i < 40; i++) {
     const u = `${FS_BASE}?pageSize=300&key=${FS_KEY}` + (token ? `&pageToken=${encodeURIComponent(token)}` : '');
-    const r = await fetch(u);
-    if (!r.ok) throw new Error('firestore ' + r.status);
-    const j = await r.json();
+    let j = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const r = await fetch(u);
+      if (r.ok) { j = await r.json(); break; }
+      const body = await r.text();
+      const quota = r.status === 429 || /RESOURCE_EXHAUSTED|Quota exceeded/i.test(body);
+      if (!quota || attempt === 3) {
+        if (quota) {
+          console.log('::warning::Firestore read quota exhausted - data.json left unchanged');
+          return null;
+        }
+        throw new Error('firestore ' + r.status + ' ' + body.slice(0, 200));
+      }
+      const wait = 30000 * (attempt + 1);
+      console.log(`firestore ${r.status}, retrying in ${wait / 1000}s`);
+      await sleep(wait);
+    }
     for (const d of j.documents || []) out.push(d);
     token = j.nextPageToken || '';
     if (!token) break;
@@ -33,8 +52,10 @@ function strengthOf(sci) {
   return m ? m[1].replace(/\s+/g, ' ').trim() : '';
 }
 
-const [docs, pack, drugs] = await Promise.all([
-  pullVerdicts(),
+const docs = await pullVerdicts();
+if (!docs) process.exit(0);
+
+const [pack, drugs] = await Promise.all([
   fetch(PACK).then(r => r.json()),
   fetch(DRUGS).then(r => r.json()),
 ]);
