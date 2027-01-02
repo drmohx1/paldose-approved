@@ -12,7 +12,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, rmSync } from 'node:fs';
 
 const BASE = 'https://drmohx1.github.io/paldose-approved';
-const THUMB_SRC = 'https://drmohx1.github.io/paldose-thumbs';
+const THUMB_SRC = 'https://raw.githubusercontent.com/drmohx1/paldose-thumbs/main';
 const DATA = new URL('./data.json', import.meta.url);
 const root = new URL('.', import.meta.url).pathname;
 const IMG_DIR = root;
@@ -38,7 +38,15 @@ function extOf(url) {
   return e === 'jpeg' ? 'jpg' : e;
 }
 
+// GitHub Pages keeps serving a cached copy for minutes after a commit, so read
+// the source repos through raw.githubusercontent.com instead.
+function rawUrl(url) {
+  const m = String(url).match(/^https:\/\/drmohx1\.github\.io\/(paldose-packs|paldose-thumbs)\/(.+)$/);
+  return m ? `https://raw.githubusercontent.com/drmohx1/${m[1]}/main/${m[2]}` : url;
+}
+
 async function grab(url, dest) {
+  url = rawUrl(url);
   // cache-buster: GitHub Pages keeps serving an old copy for a while after a
   // commit, which would freeze a stale image here
   const r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
