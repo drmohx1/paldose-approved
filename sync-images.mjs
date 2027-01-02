@@ -39,7 +39,9 @@ function extOf(url) {
 }
 
 async function grab(url, dest) {
-  const r = await fetch(url);
+  // cache-buster: GitHub Pages keeps serving an old copy for a while after a
+  // commit, which would freeze a stale image here
+  const r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
   if (!r.ok) return false;
   const buf = Buffer.from(await r.arrayBuffer());
   if (buf.length < 1000) return false;
