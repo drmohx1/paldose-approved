@@ -9,7 +9,7 @@
 // Idempotent: a file already in the repo is never downloaded again, so an
 // approved image stays byte-identical even if the source repo replaces it.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 
 const BASE = 'https://drmohx1.github.io/paldose-approved';
 const THUMB_SRC = 'https://drmohx1.github.io/paldose-thumbs';
@@ -20,6 +20,13 @@ const THUMB_DIR = root + 'thumbs/';
 
 await mkdir(IMG_DIR, { recursive: true });
 await mkdir(THUMB_DIR, { recursive: true });
+
+// Codes listed in refresh-codes.json get their frozen copies re-downloaded
+// (the source published a better photo). The list is emptied after the run.
+const REFRESH = new URL('./refresh-codes.json', import.meta.url);
+let refresh = [];
+try { refresh = JSON.parse(await readFile(REFRESH, 'utf8')); } catch {}
+const refreshSet = new Set(Array.isArray(refresh) ? refresh : []);
 
 const d = JSON.parse(await readFile(DATA, 'utf8'));
 const failed = [];
@@ -47,11 +54,14 @@ for (const it of d.items) {
   const imgName = `${it.c}.${ext}`;
   const imgPath = IMG_DIR + imgName;
 
+  const force = refreshSet.has(it.c);
+  if (force && existsSync(imgPath)) rmSync(imgPath);
   if (existsSync(imgPath)) kept++;
   else if (await grab(src, imgPath)) copied++;
   else { failed.push(it.c + ' (image)'); continue; }
 
   const thumbPath = THUMB_DIR + `${it.c}.jpg`;
+  if (force && existsSync(thumbPath)) rmSync(thumbPath);
   if (!existsSync(thumbPath)) {
     if (await grab(`${THUMB_SRC}/${it.c}.jpg`, thumbPath)) thumbOk++;
   } else thumbOk++;
@@ -63,5 +73,6 @@ for (const it of d.items) {
 }
 
 await writeFile(DATA, JSON.stringify(d) + '\n');
+if (refreshSet.size) await writeFile(REFRESH, '[]\n');
 console.log(`images: ${d.items.length} approved, ${copied} copied now, ${kept} already present, ${thumbOk} with a thumbnail, ${failed.length} failed`);
 if (failed.length) console.log('::warning::failed: ' + failed.join(', '));
