@@ -12,7 +12,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, rmSync } from 'node:fs';
 
 const BASE = 'https://drmohx1.github.io/paldose-approved';
-const THUMB_SRC = 'https://raw.githubusercontent.com/drmohx1/paldose-thumbs/b4f92aff69c423459b913f73012d34d6160313a2'; // TEMP restore pin
+const THUMB_SRC = 'https://raw.githubusercontent.com/drmohx1/paldose-thumbs/main';
 const DATA = new URL('./data.json', import.meta.url);
 const root = new URL('.', import.meta.url).pathname;
 const IMG_DIR = root;
@@ -45,15 +45,6 @@ function rawUrl(url) {
   return m ? `https://raw.githubusercontent.com/drmohx1/${m[1]}/main/${m[2]}` : url;
 }
 
-// TEMP restore: put these approved images back to their pre-change bytes.
-const PIN = {
-  'PD-001483': 'https://raw.githubusercontent.com/drmohx1/paldose-approved/8d6166f880fd7c7ec43260201d98f5f31e0c29b6/PD-001483.jpg',
-  'PD-001725': 'https://raw.githubusercontent.com/drmohx1/paldose-approved/8d6166f880fd7c7ec43260201d98f5f31e0c29b6/PD-001725.jpg',
-  'PD-000418': 'https://raw.githubusercontent.com/drmohx1/paldose-approved/f4d385341c09ab241dd581105e0c544f04d5b408/PD-000418.jpg',
-  'PD-000573': 'https://raw.githubusercontent.com/drmohx1/paldose-approved/daf3836f23c9881534cb8f7eaf6fe4f745ab863f/PD-000573.jpg',
-  'PD-000651': 'https://raw.githubusercontent.com/drmohx1/paldose-approved/278523b85a701b0b05a5225e237f1482760ed72a/PD-000651.jpg',
-};
-
 async function grab(url, dest) {
   url = rawUrl(url);
   // cache-buster: GitHub Pages keeps serving an old copy for a while after a
@@ -75,9 +66,8 @@ for (const it of d.items) {
 
   const force = refreshSet.has(it.c);
   if (force && existsSync(imgPath)) rmSync(imgPath);
-  const sourceUrl = (force && PIN[it.c]) ? PIN[it.c] : src;
   if (existsSync(imgPath)) kept++;
-  else if (await grab(sourceUrl, imgPath)) copied++;
+  else if (await grab(src, imgPath)) copied++;
   else { failed.push(it.c + ' (image)'); continue; }
 
   const thumbPath = THUMB_DIR + `${it.c}.jpg`;
